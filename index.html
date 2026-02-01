@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSA Master Node</title>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        dark: '#0B0F19',
+                        card: '#151B2B',
+                        primary: '#3B82F6',
+                        accent: '#8B5CF6',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0B0F19; color: #E2E8F0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0B0F19; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .glass-header {
+            background: rgba(11, 15, 25, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .problem-row { transition: all 0.2s ease; }
+        .problem-row:hover { background: rgba(255,255,255,0.02); transform: translateX(4px); }
+        
+        .filter-btn { transition: all 0.2s; }
+        .filter-btn.active { background: #3B82F6; color: white; border-color: #3B82F6; }
+
+        .checkbox-wrapper input:checked + div {
+            background-color: #10B981;
+            border-color: #10B981;
+        }
+        
+        /* Smooth fade in */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="glass-header fixed top-0 w-full z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-primary to-accent rounded-lg flex items-center justify-center text-white font-bold text-xl">
+                    M
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl tracking-tight text-white">Master Node</h1>
+                    <p class="text-xs text-gray-400 font-mono">Complete Interview Repository</p>
+                </div>
+            </div>
+
+            <div class="flex gap-6 text-sm font-mono">
+                <div class="text-center">
+                    <div id="total-progress" class="text-primary font-bold text-lg">0/0</div>
+                    <div class="text-gray-500 text-xs">SOLVED</div>
+                </div>
+                <div class="text-center hidden md:block">
+                    <div id="hard-progress" class="text-danger font-bold text-lg">0</div>
+                    <div class="text-gray-500 text-xs">HARDS</div>
+                </div>
+                <button onclick="resetData()" class="text-gray-600 hover:text-red-400 transition-colors text-xs self-center">
+                    RESET
+                </button>
+            </div>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="h-1 w-full bg-gray-800">
+            <div id="global-bar" class="h-full bg-gradient-to-r from-primary to-success transition-all duration-500" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 pt-28 pb-12 px-4 max-w-7xl mx-auto w-full">
+        
+        <!-- Filters -->
+        <div class="mb-10 overflow-x-auto pb-2">
+            <div class="flex gap-2 min-w-max">
+                <button onclick="filterProblems('all')" class="filter-btn active px-4 py-2 rounded-full border border-gray-700 bg-card text-gray-300 text-sm font-medium hover:border-gray-500">
+                    All Problems
+                </button>
+                <button onclick="filterProblems('warmup')" class="filter-btn px-4 py-2 rounded-full border border-gray-700 bg-card text-gray-300 text-sm font-medium hover:border-gray-500 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-teal-400"></span> Syntax & Warmup
+                </button>
+                <button onclick="filterProblems('google')" class="filter-btn px-4 py-2 rounded-full border border-gray-700 bg-card text-gray-300 text-sm font-medium hover:border-gray-500 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-blue-500"></span> Google 50
+                </button>
+                <button onclick="filterProblems('sde')" class="filter-btn px-4 py-2 rounded-full border border-gray-700 bg-card text-gray-300 text-sm font-medium hover:border-gray-500 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-orange-500"></span> SDE 50
+                </button>
+                <button onclick="filterProblems('hard')" class="filter-btn px-4 py-2 rounded-full border border-gray-700 bg-card text-gray-300 text-sm font-medium hover:border-gray-500 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-red-500"></span> The 9 Hards
+                </button>
+            </div>
+        </div>
+
+        <!-- Problem Lists Container -->
+        <div id="modules-container" class="space-y-8">
+            <!-- Injected via JS -->
+        </div>
+
+    </main>
+
+    <!-- Note Modal -->
+    <div id="note-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="bg-card w-full max-w-lg rounded-xl border border-gray-700 shadow-2xl transform transition-all">
+            <div class="p-6">
+                <h3 id="modal-title" class="text-xl font-bold text-white mb-4">Problem Notes</h3>
+                <textarea id="note-input" class="w-full h-40 bg-dark border border-gray-700 rounded-lg p-4 text-gray-300 focus:outline-none focus:border-primary resize-none font-mono text-sm" placeholder="Jot down your approach, time complexity, or tricky edge cases..."></textarea>
+                <div class="flex justify-end gap-3 mt-6">
+                    <button onclick="closeModal()" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancel</button>
+                    <button onclick="saveNote()" class="px-6 py-2 bg-primary hover:bg-blue-600 text-white rounded-lg font-medium transition-colors">Save Note</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA REPOSITORY ---
+        // Aggregated from ALL uploaded PDFs
+        const masterData = [
+            {
+                category: "Arrays & Syntax Warmup",
+                problems: [
+                    { id: "syn1", title: "Reverse Array / String", diff: "Easy", tags: ["warmup"], link: "https://leetcode.com/problems/reverse-string/" },
+                    { id: "syn2", title: "Check if Array is Sorted", diff: "Easy", tags: ["warmup"], link: "https://leetcode.com/problems/check-if-array-is-sorted-and-rotated/" },
+                    { id: "arr1", title: "Two Sum", diff: "Easy", tags: ["sde", "google"], link: "https://leetcode.com/problems/two-sum/" },
+                    { id: "arr2", title: "Best Time to Buy and Sell Stock", diff: "Easy", tags: ["sde", "google"], link: "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/" },
+                    { id: "arr3", title: "Contains Duplicate", diff: "Easy", tags: ["sde"], link: "https://leetcode.com/problems/contains-duplicate/" },
+                    { id: "arr4", title: "Product of Array Except Self", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/product-of-array-except-self/" },
+                    { id: "arr5", title: "Maximum Subarray (Kadane's)", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/maximum-subarray/" },
+                    { id: "arr6", title: "Next Permutation", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/next-permutation/" },
+                    { id: "arr7", title: "Spiral Matrix", diff: "Medium", tags: ["google"], link: "https://leetcode.com/problems/spiral-matrix/" },
+                    { id: "arr8", title: "Merge Intervals", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/merge-intervals/" },
+                    { id: "arr9", title: "First Missing Positive", diff: "Hard", tags: ["google", "hard", "9hard"], link: "https://leetcode.com/problems/first-missing-positive/" }
+                ]
+            },
+            {
+                category: "Strings & Sliding Window",
+                problems: [
+                    { id: "str1", title: "Valid Palindrome", diff: "Easy", tags: ["warmup"], link: "https://leetcode.com/problems/valid-palindrome/" },
+                    { id: "str2", title: "Valid Anagram", diff: "Easy", tags: ["warmup"], link: "https://leetcode.com/problems/valid-anagram/" },
+                    { id: "str3", title: "Longest Substring Without Repeating Characters", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/longest-substring-without-repeating-characters/" },
+                    { id: "str4", title: "Longest Palindromic Substring", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/longest-palindromic-substring/" },
+                    { id: "str5", title: "String to Integer (atoi)", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/string-to-integer-atoi/" },
+                    { id: "str6", title: "Zigzag Conversion", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/zigzag-conversion/" },
+                    { id: "str7", title: "Minimum Window Substring", diff: "Hard", tags: ["hard", "9hard"], link: "https://leetcode.com/problems/minimum-window-substring/" },
+                    { id: "str8", title: "Longest Valid Parentheses", diff: "Hard", tags: ["hard", "9hard"], link: "https://leetcode.com/problems/longest-valid-parentheses/" }
+                ]
+            },
+            {
+                category: "Binary Search",
+                problems: [
+                    { id: "bs1", title: "Binary Search (Standard)", diff: "Easy", tags: ["warmup"], link: "https://leetcode.com/problems/binary-search/" },
+                    { id: "bs2", title: "Search in Rotated Sorted Array", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/search-in-rotated-sorted-array/" },
+                    { id: "bs3", title: "Find Minimum in Rotated Sorted Array", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/" },
+                    { id: "bs4", title: "Search a 2D Matrix", diff: "Medium", tags: ["google"], link: "https://leetcode.com/problems/search-a-2d-matrix/" },
+                    { id: "bs5", title: "Median of Two Sorted Arrays", diff: "Hard", tags: ["google", "hard", "9hard"], link: "https://leetcode.com/problems/median-of-two-sorted-arrays/" },
+                    { id: "bs6", title: "Split Array Largest Sum", diff: "Hard", tags: ["hard"], link: "https://leetcode.com/problems/split-array-largest-sum/" }
+                ]
+            },
+            {
+                category: "Linked Lists",
+                problems: [
+                    { id: "ll1", title: "Reverse Linked List", diff: "Easy", tags: ["warmup", "sde"], link: "https://leetcode.com/problems/reverse-linked-list/" },
+                    { id: "ll2", title: "Middle of the Linked List", diff: "Easy", tags: ["warmup"], link: "https://leetcode.com/problems/middle-of-the-linked-list/" },
+                    { id: "ll3", title: "Merge Two Sorted Lists", diff: "Easy", tags: ["sde"], link: "https://leetcode.com/problems/merge-two-sorted-lists/" },
+                    { id: "ll4", title: "Linked List Cycle", diff: "Easy", tags: ["sde"], link: "https://leetcode.com/problems/linked-list-cycle/" },
+                    { id: "ll5", title: "Remove Nth Node From End", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/remove-nth-node-from-end-of-list/" },
+                    { id: "ll6", title: "Add Two Numbers", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/add-two-numbers/" },
+                    { id: "ll7", title: "Copy List with Random Pointer", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/copy-list-with-random-pointer/" },
+                    { id: "ll8", title: "Merge k Sorted Lists", diff: "Hard", tags: ["hard", "9hard", "sde"], link: "https://leetcode.com/problems/merge-k-sorted-lists/" },
+                    { id: "ll9", title: "Reverse Nodes in k-Group", diff: "Hard", tags: ["hard", "sde"], link: "https://leetcode.com/problems/reverse-nodes-in-k-group/" }
+                ]
+            },
+            {
+                category: "Trees & Tries",
+                problems: [
+                    { id: "tr1", title: "Maximum Depth of Binary Tree", diff: "Easy", tags: ["warmup"], link: "https://leetcode.com/problems/maximum-depth-of-binary-tree/" },
+                    { id: "tr2", title: "Invert Binary Tree", diff: "Easy", tags: ["warmup", "google"], link: "https://leetcode.com/problems/invert-binary-tree/" },
+                    { id: "tr3", title: "Level Order Traversal", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/binary-tree-level-order-traversal/" },
+                    { id: "tr4", title: "Validate Binary Search Tree", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/validate-binary-search-tree/" },
+                    { id: "tr5", title: "Lowest Common Ancestor (LCA)", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/" },
+                    { id: "tr6", title: "Binary Tree Maximum Path Sum", diff: "Hard", tags: ["hard", "sde"], link: "https://leetcode.com/problems/binary-tree-maximum-path-sum/" },
+                    { id: "tr7", title: "Serialize and Deserialize Binary Tree", diff: "Hard", tags: ["hard", "google"], link: "https://leetcode.com/problems/serialize-and-deserialize-binary-tree/" },
+                    { id: "tr8", title: "Implement Trie (Prefix Tree)", diff: "Medium", tags: ["google"], link: "https://leetcode.com/problems/implement-trie-prefix-tree/" }
+                ]
+            },
+            {
+                category: "Graphs",
+                problems: [
+                    { id: "gr1", title: "Number of Islands", diff: "Medium", tags: ["google", "sde"], link: "https://leetcode.com/problems/number-of-islands/" },
+                    { id: "gr2", title: "Course Schedule", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/course-schedule/" },
+                    { id: "gr3", title: "Rotting Oranges", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/rotting-oranges/" },
+                    { id: "gr4", title: "Word Ladder", diff: "Hard", tags: ["hard", "google"], link: "https://leetcode.com/problems/word-ladder/" },
+                    { id: "gr5", title: "Alien Dictionary", diff: "Hard", tags: ["hard", "google"], link: "https://leetcode.com/problems/alien-dictionary/" }
+                ]
+            },
+            {
+                category: "Dynamic Programming (Master DP)",
+                problems: [
+                    { id: "dp1", title: "Climbing Stairs", diff: "Easy", tags: ["warmup", "dp"], link: "https://leetcode.com/problems/climbing-stairs/" },
+                    { id: "dp2", title: "House Robber", diff: "Medium", tags: ["dp"], link: "https://leetcode.com/problems/house-robber/" },
+                    { id: "dp3", title: "Coin Change", diff: "Medium", tags: ["dp", "sde"], link: "https://leetcode.com/problems/coin-change/" },
+                    { id: "dp4", title: "Longest Increasing Subsequence", diff: "Medium", tags: ["dp", "sde"], link: "https://leetcode.com/problems/longest-increasing-subsequence/" },
+                    { id: "dp5", title: "Longest Common Subsequence", diff: "Medium", tags: ["dp", "sde"], link: "https://leetcode.com/problems/longest-common-subsequence/" },
+                    { id: "dp6", title: "Edit Distance", diff: "Medium", tags: ["dp", "sde", "google"], link: "https://leetcode.com/problems/edit-distance/" },
+                    { id: "dp7", title: "Trapping Rain Water (DP/2Ptr)", diff: "Hard", tags: ["hard", "9hard", "sde"], link: "https://leetcode.com/problems/trapping-rain-water/" },
+                    { id: "dp8", title: "Burst Balloons", diff: "Hard", tags: ["hard", "dp"], link: "https://leetcode.com/problems/burst-balloons/" },
+                    { id: "dp9", title: "Maximal Square", diff: "Medium", tags: ["dp", "google"], link: "https://leetcode.com/problems/maximal-square/" }
+                ]
+            },
+            {
+                category: "Heaps, Stack & Backtracking",
+                problems: [
+                    { id: "oth1", title: "Valid Parentheses", diff: "Easy", tags: ["warmup", "sde"], link: "https://leetcode.com/problems/valid-parentheses/" },
+                    { id: "oth2", title: "Min Stack", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/min-stack/" },
+                    { id: "oth3", title: "LRU Cache", diff: "Medium", tags: ["sde", "google"], link: "https://leetcode.com/problems/lru-cache/" },
+                    { id: "oth4", title: "Largest Rectangle in Histogram", diff: "Hard", tags: ["hard", "9hard", "sde"], link: "https://leetcode.com/problems/largest-rectangle-in-histogram/" },
+                    { id: "oth5", title: "Sliding Window Maximum", diff: "Hard", tags: ["hard", "9hard", "sde"], link: "https://leetcode.com/problems/sliding-window-maximum/" },
+                    { id: "oth6", title: "Find Median from Data Stream", diff: "Hard", tags: ["hard", "9hard", "sde"], link: "https://leetcode.com/problems/find-median-from-data-stream/" },
+                    { id: "oth7", title: "Subsets", diff: "Medium", tags: ["google"], link: "https://leetcode.com/problems/subsets/" },
+                    { id: "oth8", title: "Permutations", diff: "Medium", tags: ["sde"], link: "https://leetcode.com/problems/permutations/" }
+                ]
+            }
+        ];
+
+        // --- STATE & LOGIC ---
+        let solvedState = JSON.parse(localStorage.getItem('dsa_master_solved')) || [];
+        let noteState = JSON.parse(localStorage.getItem('dsa_master_notes')) || {};
+        let currentFilter = 'all';
+        let activeNoteId = null;
+
+        const container = document.getElementById('modules-container');
+
+        function init() {
+            render();
+            updateStats();
+        }
+
+        function render() {
+            container.innerHTML = '';
+
+            masterData.forEach(module => {
+                // Filter logic
+                const filteredProblems = module.problems.filter(p => {
+                    if (currentFilter === 'all') return true;
+                    if (currentFilter === 'warmup') return p.tags.includes('warmup');
+                    if (currentFilter === 'google') return p.tags.includes('google');
+                    if (currentFilter === 'sde') return p.tags.includes('sde');
+                    if (currentFilter === 'hard') return p.tags.includes('hard') || p.diff === 'Hard';
+                    return true;
+                });
+
+                if (filteredProblems.length === 0) return;
+
+                const modEl = document.createElement('div');
+                modEl.className = 'bg-card border border-gray-800 rounded-xl overflow-hidden animate-fade';
+                modEl.innerHTML = `
+                    <div class="bg-gray-800/50 px-6 py-4 border-b border-gray-800 flex justify-between items-center">
+                        <h2 class="text-white font-bold text-lg flex items-center gap-2">
+                            ${module.category} 
+                            <span class="text-xs font-normal text-gray-400 bg-gray-800 px-2 py-1 rounded-full border border-gray-700">${filteredProblems.length}</span>
+                        </h2>
+                    </div>
+                    <div class="divide-y divide-gray-800">
+                        ${filteredProblems.map(p => {
+                            const isChecked = solvedState.includes(p.id) ? 'checked' : '';
+                            const hasNote = noteState[p.id] ? 'text-accent' : 'text-gray-600 hover:text-white';
+                            
+                            // Badge Color
+                            let badgeClass = 'bg-green-900/30 text-green-400 border-green-800';
+                            if(p.diff === 'Medium') badgeClass = 'bg-yellow-900/30 text-yellow-400 border-yellow-800';
+                            if(p.diff === 'Hard') badgeClass = 'bg-red-900/30 text-red-400 border-red-800';
+
+                            // Tags Visuals
+                            const tagsHtml = p.tags.map(t => {
+                                if(t === 'google') return '<span class="text-[10px] uppercase font-bold text-blue-400 ml-2 tracking-wider">GOOGLE</span>';
+                                if(t === '9hard') return '<span class="text-[10px] uppercase font-bold text-red-500 ml-2 tracking-wider">🔥9-HARD</span>';
+                                return '';
+                            }).join('');
+
+                            return `
+                                <div class="problem-row px-6 py-4 flex items-center justify-between group">
+                                    <div class="flex items-center gap-4 flex-1">
+                                        <label class="checkbox-wrapper cursor-pointer relative">
+                                            <input type="checkbox" class="peer sr-only" onchange="toggleSolve('${p.id}')" ${isChecked}>
+                                            <div class="w-6 h-6 border-2 border-gray-600 rounded bg-transparent peer-focus:ring-2 peer-focus:ring-primary/50 transition-all flex items-center justify-center">
+                                                <svg class="w-4 h-4 text-white hidden peer-checked:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                            </div>
+                                        </label>
+                                        <div>
+                                            <div class="flex items-center flex-wrap">
+                                                <a href="${p.link}" target="_blank" class="font-medium text-gray-200 hover:text-primary transition-colors text-base mr-2">
+                                                    ${p.title}
+                                                </a>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono border ${badgeClass}">${p.diff}</span>
+                                                ${tagsHtml}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-4">
+                                        <button onclick="openNote('${p.id}')" class="${hasNote} transition-colors p-2 rounded-lg hover:bg-gray-800" title="Add Note">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                        </button>
+                                        <a href="${p.link}" target="_blank" class="text-gray-500 hover:text-white transition-colors p-2 rounded-lg hover:bg-gray-800">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                        </a>
+                                    </div>
+                                </div>
+                            `
+                        }).join('')}
+                    </div>
+                `;
+                container.appendChild(modEl);
+            });
+        }
+
+        // --- ACTIONS ---
+        function toggleSolve(id) {
+            if(solvedState.includes(id)) {
+                solvedState = solvedState.filter(item => item !== id);
+            } else {
+                solvedState.push(id);
+            }
+            localStorage.setItem('dsa_master_solved', JSON.stringify(solvedState));
+            updateStats();
+        }
+
+        function filterProblems(type) {
+            currentFilter = type;
+            // Update UI buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active', 'border-primary', 'text-white'));
+            const activeBtn = event.currentTarget; // Simple targeting
+            activeBtn.classList.add('active');
+            render();
+        }
+
+        function openNote(id) {
+            activeNoteId = id;
+            const modal = document.getElementById('note-modal');
+            const textarea = document.getElementById('note-input');
+            const title = document.getElementById('modal-title');
+            
+            // Find problem name
+            let pName = "";
+            masterData.forEach(m => m.problems.forEach(p => { if(p.id === id) pName = p.title; }));
+            
+            title.innerText = `Notes: ${pName}`;
+            textarea.value = noteState[id] || "";
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('note-modal').classList.add('hidden');
+            document.getElementById('note-modal').classList.remove('flex');
+            activeNoteId = null;
+        }
+
+        function saveNote() {
+            const val = document.getElementById('note-input').value;
+            if(val.trim() === "") delete noteState[activeNoteId];
+            else noteState[activeNoteId] = val;
+            
+            localStorage.setItem('dsa_master_notes', JSON.stringify(noteState));
+            closeModal();
+            render(); // Refresh icons
+        }
+
+        function updateStats() {
+            const allProblems = masterData.flatMap(m => m.problems);
+            const total = allProblems.length;
+            const solved = solvedState.length;
+            
+            const hardTotal = allProblems.filter(p => p.diff === 'Hard').length;
+            const hardSolved = allProblems.filter(p => p.diff === 'Hard' && solvedState.includes(p.id)).length;
+
+            document.getElementById('total-progress').innerText = `${solved}/${total}`;
+            document.getElementById('hard-progress').innerText = `${hardSolved}/${hardTotal}`;
+            
+            const percent = total === 0 ? 0 : (solved/total)*100;
+            document.getElementById('global-bar').style.width = `${percent}%`;
+        }
+        
+        function resetData() {
+            if(confirm("Reset all progress and notes? This cannot be undone.")) {
+                localStorage.removeItem('dsa_master_solved');
+                localStorage.removeItem('dsa_master_notes');
+                location.reload();
+            }
+        }
+
+        // Init
+        init();
+
+        // Close modal on outside click
+        document.getElementById('note-modal').addEventListener('click', (e) => {
+            if(e.target.id === 'note-modal') closeModal();
+        });
+
+    </script>
+</body>
+</html>
